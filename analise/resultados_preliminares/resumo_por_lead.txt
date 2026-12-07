@@ -1,0 +1,25 @@
+PRELIMINAR - 17 emissoes (2026-11-18 12:05 a 2026-12-04 12:31 UTC), verdade ERA5 2026-11-19..2026-12-06 (ERA5 tem ~5 dias de atraso), 2 sitios. GHI diario kWh/m2/dia; media observada 4.74.
+n = pares (emissao x sitio x dia alvo), muito correlacionados; sem teste de significancia de proposito.
+
+                         modelo lead_dias   n  emissoes  MAE_media  MAE_controle  vies_media  cobertura_p10_p90  ganho_media_vs_controle_%
+         ecmwf_aifs025_ensemble       1-3 100        17      0.701         0.955      -0.294              0.710                     26.574
+         ecmwf_aifs025_ensemble       4-7 116        16      0.887         1.274      -0.184              0.741                     30.383
+         ecmwf_aifs025_ensemble      8-10  66        12      1.108         1.341       0.371              0.818                     17.356
+         ecmwf_aifs025_ensemble     11-15  60         9      1.488         1.998       0.819              0.717                     25.505
+          ecmwf_ifs025_ensemble       1-3 100        17      0.803         0.814      -0.457              0.770                      1.286
+          ecmwf_ifs025_ensemble       4-7 116        16      0.944         1.027      -0.145              0.845                      8.082
+          ecmwf_ifs025_ensemble      8-10  66        12      1.235         1.564       0.490              0.864                     21.040
+          ecmwf_ifs025_ensemble     11-15  58         9      1.429         1.854       0.939              0.724                     22.932
+            gem_global_ensemble       1-3 100        17      1.400         1.470      -1.175              0.560                      4.795
+            gem_global_ensemble       4-7 116        16      1.347         1.609      -0.756              0.724                     16.298
+            gem_global_ensemble      8-10  66        12      1.278         2.073       0.038              0.909                     38.333
+            gem_global_ensemble     11-15  68         9      1.558         2.765       0.230              0.912                     43.674
+              icon_seamless_eps       1-3 100        17      2.005         2.193      -1.983              0.160                      8.570
+              icon_seamless_eps       4-7  90        16      1.883         2.015      -1.817              0.300                      6.546
+                   ncep_gefs025       1-3 100        17      1.032         1.381      -0.297              0.770                     25.231
+                   ncep_gefs025       4-7 116        16      0.973         1.552       0.032              0.940                     37.327
+                   ncep_gefs025      8-10  46        12      1.346         2.292       0.521              0.913                     41.285
+MULTI-MODELO (media das medias)       1-3 100        17      0.967           NaN         NaN                NaN                        NaN
+MULTI-MODELO (media das medias)       4-7 116        16      1.026           NaN         NaN                NaN                        NaN
+MULTI-MODELO (media das medias)      8-10  66        12      1.170           NaN         NaN                NaN                        NaN
+MULTI-MODELO (media das medias)     11-15  68         9      1.472           NaN         NaN                NaN                        NaN
