@@ -1,0 +1,60 @@
+# Daily check: opens an issue when today's file is missing or empty, so a silent stop cannot happen again.
+# One open issue at a time: while one is open, later misses become comments on it. Close it when fixed.
+name: verifica
+
+on:
+  schedule:
+    - cron: "0 12 * * *"   # after both collection runs (02:30 and 06:17 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Look at today's file
+        id: f
+        run: |
+          D=$(date -u +%F)
+          F=dados/ensembles/ens_$D.parquet
+          if [ -f "$F" ]; then
+            N=$(python -c "import sys, pyarrow.parquet as pq; print(pq.ParquetFile(sys.argv[1]).metadata.num_rows)" "$F")
+          else
+            N=missing
+          fi
+          echo "date=$D" >> "$GITHUB_OUTPUT"
+          echo "rows=$N" >> "$GITHUB_OUTPUT"
+          echo "$F: $N rows"
+          if [ "$N" != missing ] && [ "$N" != 0 ] && [ "$N" != 148992 ]; then
+            echo "::warning::$F has $N rows, not the usual 148992 (a model or its horizon changed?)"
+          fi
+
+      - name: Open (or comment on) the alert issue
+        if: steps.f.outputs.rows == 'missing' || steps.f.outputs.rows == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          D: ${{ steps.f.outputs.date }}
+          N: ${{ steps.f.outputs.rows }}
+        run: |
+          gh label create coleta-falhou --color B60205 --description "A day of ensembles was not collected" 2>/dev/null || true
+          MSG="ens_$D.parquet: $N (checked $(date -u '+%F %H:%M') UTC). Open-Meteo deletes members after 3 days: collect by hand (Actions > coleta > Run workflow) before then, or the day is lost. Last lines of dados/STATUS.log:"
+          BODY="$MSG"$'\n\n```\n'"$(tail -n 5 dados/STATUS.log)"$'\n```'
+          OPEN=$(gh issue list --state open --label coleta-falhou --json number --jq '.[0].number')
+          if [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --body "$BODY"
+          else
+            gh issue create --title "Ensemble collection missing on $D" --label coleta-falhou --body "$BODY"
+          fi
+          exit 1

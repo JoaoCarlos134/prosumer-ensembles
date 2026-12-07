@@ -1,0 +1,58 @@
+# Daily collection of the Open-Meteo ensemble forecasts as issued (README "How it runs").
+# No artifacts and no caches on purpose: the account's Actions storage is full (2026-12-06); the data goes into git.
+name: coleta
+
+on:
+  schedule:
+    - cron: "30 2 * * *"   # 02:30 UTC = 23:30 in Brazil, the time the series was built on
+    - cron: "17 6 * * *"   # safety net; the collector skips when today's file already exists
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coleta
+  cancel-in-progress: false
+
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install (pinned to the versions that wrote the cluster files)
+        run: pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Collect today's issue
+        env:
+          STATUS: dados/STATUS.log
+        run: python scripts/10_coleta_ensembles.py --saida dados/ensembles
+
+      # always(): a failed run still commits its FALHOU line in STATUS.log
+      - name: Update the README status line
+        if: always()
+        run: python scripts/status_readme.py dados/STATUS.log README.md
+
+      - name: Commit and push what changed
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add dados README.md
+          if git diff --cached --quiet; then
+            echo "Nothing new (today's file already existed)."
+            exit 0
+          fi
+          git commit -q -m "coleta $(date -u +%F): $(tail -n 1 dados/STATUS.log | cut -c 1-200)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 15
+          done
+          echo "::error::push failed three times"
+          exit 1
