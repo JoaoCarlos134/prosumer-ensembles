@@ -91,8 +91,8 @@ itself); the Actions tab then shows the workflows as disabled. To re-enable: the
 |---|---|
 | 2026-11-18 | First run, by hand, at 12:06 UTC (not 02:30). |
 | 2026-12-04 | Collected 10 h late (12:32 UTC): the cluster admin restarted Slurm at 01:12 UTC and the pending job was dropped. |
-| 2026-12-05 to 2026-12-07 | **Lost for good.** On 2026-12-04 at 13:36 UTC the admin cancelled every pending job on the cluster and the self-rescheduling chain died. |
-| 2026-12-07 | First GitHub Actions run, by hand, in the afternoon (UTC) rather than at 02:30. |
+| 2026-12-05 and 2026-12-06 | **Lost for good.** On 2026-12-04 at 13:36 UTC the admin cancelled every pending job on the cluster and the self-rescheduling chain died. |
+| 2026-12-07 | The 02:30 issue is lost too; this day's file is the first GitHub Actions run, by hand, at 12:50 UTC (about 10 h late, like 04/12). |
 
 From 2026-11-18 to 2026-12-04 the collection ran on a Slurm cluster; it moved here on 2026-12-07 because admin
 restarts cancel pending jobs.
