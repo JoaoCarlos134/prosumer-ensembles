@@ -18,15 +18,21 @@ concurrency:
 jobs:
   coleta:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # the collector's worst case is 4 attempts x (120 s timeout + backoff up to 192 s) per site, about 25 min
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # the branch tip now: a run that waited in the queue sees the file the previous run committed
+
+      - name: Count the status lines
+        run: echo "N0=$(wc -l < dados/STATUS.log)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      - name: Install (pinned to the versions that wrote the cluster files)
+      - name: Install (pinned; the schema of every file is the cluster's)
         run: pip install --disable-pip-version-check -r requirements.txt
 
       - name: Collect today's issue
@@ -34,7 +40,17 @@ jobs:
           STATUS: dados/STATUS.log
         run: python scripts/10_coleta_ensembles.py --saida dados/ensembles
 
-      # always(): a failed run still commits its FALHOU line in STATUS.log
+      # always(): a failed or timed-out run still records a FALHOU line and commits it
+      - name: Record a failure the collector did not write
+        if: always() && job.status != 'success'
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB: ${{ job.status }}
+        run: |
+          if [ "$(wc -l < dados/STATUS.log)" = "$N0" ]; then
+            echo "$(date -u '+%F %H:%M') UTC coleta_ensembles: FALHOU (workflow $JOB outside the collector; $RUN)" >> dados/STATUS.log
+          fi
+
       - name: Update the README status line
         if: always()
         run: python scripts/status_readme.py dados/STATUS.log README.md
@@ -46,12 +62,13 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add dados README.md
           if git diff --cached --quiet; then
-            echo "Nothing new (today's file already existed)."
+            echo "Nothing to commit."
             exit 0
           fi
           git commit -q -m "coleta $(date -u +%F): $(tail -n 1 dados/STATUS.log | cut -c 1-200)"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
             sleep 15
           done
           echo "::error::push failed three times"

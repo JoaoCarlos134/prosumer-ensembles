@@ -1,0 +1,25 @@
+# Tests of the scripts the workflows run. No artifacts and no caches (the account's Actions storage is full).
+# The daily data commits use GITHUB_TOKEN, which does not trigger this workflow.
+name: testes
+
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/**", "tests/**", "requirements.txt", ".github/workflows/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install --disable-pip-version-check -r requirements.txt pytest
+      - run: python -m pytest -q -p no:cacheprovider tests

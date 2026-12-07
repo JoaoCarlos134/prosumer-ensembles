@@ -1,5 +1,5 @@
-# Daily check: opens an issue when today's file is missing or empty, so a silent stop cannot happen again.
-# One open issue at a time: while one is open, later misses become comments on it. Close it when fixed.
+# Daily check: opens an issue when today's file is missing, empty or degraded (scripts/verifica_dia.py), so a
+# silent stop cannot happen again. One open issue at a time: later problems become comments on it. Close it when fixed.
 name: verifica
 
 on:
@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # the branch tip now, not the commit the run was queued on
 
       - uses: actions/setup-python@v6
         with:
@@ -29,40 +31,41 @@ jobs:
 
       - run: pip install --disable-pip-version-check -r requirements.txt
 
-      - name: Look at today's file
+      - name: Check the day's file
         id: f
         env:
           DIA: ${{ inputs.dia }}
         run: |
           D=${DIA:-$(date -u +%F)}
           if ! [[ "$D" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then echo "::error::bad date '$D'"; exit 1; fi
-          F=dados/ensembles/ens_$D.parquet
-          if [ -f "$F" ]; then
-            N=$(python -c "import sys, pyarrow.parquet as pq; print(pq.ParquetFile(sys.argv[1]).metadata.num_rows)" "$F")
-          else
-            N=missing
-          fi
           echo "date=$D" >> "$GITHUB_OUTPUT"
-          echo "rows=$N" >> "$GITHUB_OUTPUT"
-          echo "$F: $N rows"
-          if [ "$N" != missing ] && [ "$N" != 0 ] && [ "$N" != 148992 ]; then
-            echo "::warning::$F has $N rows, not the usual 148992 (a model or its horizon changed?)"
-          fi
+          set +e
+          R=$(python scripts/verifica_dia.py dados/ensembles "$D")
+          RC=$?
+          set -e
+          echo "$R"
+          echo "result=$R" >> "$GITHUB_OUTPUT"
+          echo "ok=$([ $RC = 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - name: Open (or comment on) the alert issue
-        if: steps.f.outputs.rows == 'missing' || steps.f.outputs.rows == '0'
+        if: steps.f.outputs.ok == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           D: ${{ steps.f.outputs.date }}
-          N: ${{ steps.f.outputs.rows }}
+          R: ${{ steps.f.outputs.result }}
         run: |
-          gh label create coleta-falhou --color B60205 --description "A day of ensembles was not collected" 2>/dev/null || true
-          MSG="ens_$D.parquet: $N (checked $(date -u '+%F %H:%M') UTC). Open-Meteo deletes members after 3 days: collect by hand (Actions > coleta > Run workflow) before then, or the day is lost. Last lines of dados/STATUS.log:"
-          BODY="$MSG"$'\n\n```\n'"$(tail -n 5 dados/STATUS.log)"$'\n```'
+          gh label create coleta-falhou --force --color B60205 --description "A day of ensembles is missing or degraded"
+          TODAY=$(date -u +%F)
+          if [ "$D" = "$TODAY" ]; then
+            WHEN="The collector only fetches the forecast of the moment and names the file with the current UTC date, so this day can still be saved until 00:00 UTC today: Actions > coleta > Run workflow (if a degraded file exists, delete it first). After midnight UTC the day is lost."
+          else
+            WHEN="This is a past day: it cannot be collected any more (the collector only fetches the forecast of the moment)."
+          fi
+          BODY="$R (checked $(date -u '+%F %H:%M') UTC). $WHEN"$'\n\nLast lines of dados/STATUS.log:\n\n```\n'"$(tail -n 5 dados/STATUS.log)"$'\n```'
           OPEN=$(gh issue list --state open --label coleta-falhou --json number --jq '.[0].number')
           if [ -n "$OPEN" ]; then
             gh issue comment "$OPEN" --body "$BODY"
           else
-            gh issue create --title "Ensemble collection missing on $D" --label coleta-falhou --body "$BODY"
+            gh issue create --title "Ensemble collection problem on $D" --label coleta-falhou --body "$BODY"
           fi
           exit 1

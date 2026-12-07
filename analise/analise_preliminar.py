@@ -1,7 +1,14 @@
-"""PRELIMINARY look at the 17 collected ensemble issues (18/11-04/12/2026). NOT the P3 gate (that needs 2-3 months).
+"""PRELIMINARY look at the collected ensemble issues. NOT the P3 gate (that needs 2-3 months).
 
-Truth: ERA5 GHI from the Open-Meteo historical archive (archive-api.open-meteo.com) at the same rounded sites.
-ERA5 is a reanalysis, not a pyranometer: good for daily totals, smooths local cloud. Plant generation is not used.
+Truth: ERA5 GHI from the Open-Meteo historical archive (archive-api.open-meteo.com) at the same rounded sites,
+asked for EXPLICITLY with `models=era5`. Without it the archive answers with its "best_match", which for recent
+days is the ECMWF IFS forecast: the first version of this script (until 07/12/2026) did that by mistake and scored
+the forecasts against IFS. ERA5 is a reanalysis, not a pyranometer (0.25 deg, smooths local cloud), and arrives
+~5-7 days late: days without it are dropped. Plant generation is not used.
+
+Only ON-TIME issues (`coletado_utc` between 02:00 and 03:59 UTC, the 23:30-local issue the app would have at
+00:00) are scored. A late file (first run 18/11 12:06, 04/12 12:32, 07/12 12:50, any 06:17 safety run) is a
+different issue: it can hold newer model cycles, and its local date shifts every lead. They are counted and listed.
 
 Unit: daily GHI total (kWh/m2/day), local day (America/Sao_Paulo). Lead L = local target date - local date of
 `coletado_utc` (L>=1 only; the 02:30 UTC run is 23:30 local of the day before, so L=1 is "tomorrow").
@@ -26,6 +33,9 @@ TZ = "America/Sao_Paulo"
 SITIOS = {"Cascavel": (-24.83, -53.65), "Curitiba": (-25.4284, -49.2733)}
 
 d = pd.concat(pd.read_parquet(f) for f in sorted(glob.glob(str(ens_dir / "ens_*.parquet"))))
+hora = d.coletado_utc.dt.hour
+tardias = sorted({f"{t:%Y-%m-%d %H:%M}" for t in d.coletado_utc[(hora < 2) | (hora > 3)]})
+d = d[(hora >= 2) & (hora <= 3)].copy()
 d["emissao"] = d.coletado_utc   # one issue per file (two files can share a local date, e.g. 18/11 12:06 and 19/11 02:30 UTC)
 d["data_local_coleta"] = d.coletado_utc.dt.tz_convert(TZ).dt.date
 d["dia"] = d.ds.dt.tz_convert(TZ).dt.date
@@ -42,7 +52,7 @@ lo, hi = min(dia.dia), min(max(dia.dia), pd.Timestamp.now(tz=TZ).date() - pd.Tim
 obs = []
 for s, (la, lon) in SITIOS.items():
     q = urllib.parse.urlencode({"latitude": la, "longitude": lon, "start_date": str(lo), "end_date": str(hi),
-                                "hourly": "shortwave_radiation", "timezone": TZ})
+                                "hourly": "shortwave_radiation", "timezone": TZ, "models": "era5"})
     j = json.load(urllib.request.urlopen("https://archive-api.open-meteo.com/v1/archive?" + q, timeout=60))
     h = pd.DataFrame({"t": pd.to_datetime(j["hourly"]["time"]), "ghi": j["hourly"]["shortwave_radiation"]})
     h["dia"] = h.t.dt.date
@@ -81,7 +91,9 @@ t = t.round(3)
 t.to_csv(out / "resumo_por_lead.csv", index=False)
 with open(out / "resumo_por_lead.txt", "w") as f:
     f.write(f"PRELIMINAR - {d.emissao.nunique()} emissoes ({min(d.emissao):%Y-%m-%d %H:%M} a {max(d.emissao):%Y-%m-%d %H:%M} UTC), verdade ERA5 "
-            f"{lo}..{obs.dia.max()} (ERA5 tem ~5 dias de atraso), 2 sitios. GHI diario kWh/m2/dia; "
+            f"{obs.dia.min()}..{obs.dia.max()} (models=era5; ERA5 tem ~5-7 dias de atraso), 2 sitios. "
+            f"Emissoes tardias fora da conta ({len(tardias)}): {', '.join(tardias) or 'nenhuma'}.\n"
+            "GHI diario kWh/m2/dia; "
             f"media observada {obs.obs.mean():.2f}.\nn = pares (emissao x sitio x dia alvo), muito correlacionados; "
             "sem teste de significancia de proposito.\n\n")
     f.write(t.to_string(index=False))

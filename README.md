@@ -23,8 +23,10 @@ members give an honest range? That test needs 2-3 months of issues.
 | `dados/STATUS.log` | One line per run: rows and members per model, or the failure. The lines before 2026-12-07 come from the cluster. |
 | `scripts/10_coleta_ensembles.py` | The collector (same file as `experimentos/testes_previsao/scripts/10_coleta_ensembles.py` in `prosumer`). |
 | `scripts/status_readme.py` | Rewrites the status line above after each run. |
-| `analise/` | A preliminary look at the first 17 issues against ERA5 ([`analise/README.md`](analise/README.md)). Not the P3 test. |
-| `.github/workflows/` | `coleta.yml` (the collection), `verifica.yml` (the missing-day alert). |
+| `scripts/verifica_dia.py` | Checks one day's file: present, readable, rows, sites, members per model, GHI in every model. |
+| `tests/` | Tests of the three scripts (`python -m pytest tests`). |
+| `analise/` | A preliminary look at the issues against ERA5 ([`analise/README.md`](analise/README.md)). Not the P3 test. |
+| `.github/workflows/` | `coleta.yml` (the collection), `verifica.yml` (the daily check and alert), `testes.yml` (the tests). |
 
 ### File format
 
@@ -41,7 +43,13 @@ Long format, one row per site, model, member and hour:
 | `coletado_utc` | When the forecast was downloaded (one value per file). |
 
 148,992 rows per file. **An empty `ghi` past each model's horizon is expected** (ICON-EPS ~7 days, GEFS ~10, IFS
-and AIFS ~15, GEM 16; about 19% of the rows).
+and AIFS ~15, GEM 16; about 22% of the rows in a 02:30 file, 19% in a late one).
+
+**Late files are different issues.** A file collected well after 02:30 UTC (18/11 at 12:05, 04/12 at 12:31,
+07/12 at 12:49, and any day the 06:17 safety run or a hand run makes the file) is not the forecast the app would
+have had at 00:00 local: it can hold newer model cycles (the IFS horizon reaches about 12 h further), and its
+local date is the next day, which shifts every lead by one. Pick issues by `coletado_utc`, not by file name; the
+preliminary analysis scores only files collected 02:00-03:59 UTC.
 
 ```python
 import glob, pandas as pd
@@ -55,14 +63,21 @@ mean = x.groupby(["coletado_utc", "sitio", "modelo", "ds"]).ghi.mean()   # ensem
   as a safety net; it can also be started by hand (Actions > coleta > Run workflow, or
   `gh workflow run coleta.yml -R JoaoCarlos134/prosumer-ensembles`). The collector is idempotent: when today's file
   exists, it does nothing and nothing is committed. A new file is committed to `main` by `github-actions[bot]`;
-  a failed run commits its failure line in `STATUS.log`.
-- `verifica.yml` runs at **12:00 UTC**. If today's file is missing or empty it opens an issue labelled
-  `coleta-falhou` (or comments on the one already open) and fails, so GitHub also sends an email. Close the issue
-  once the cause is fixed. You then have up to 3 days to collect the missed day by hand before Open-Meteo deletes it.
+  a failed run (in the collector or in any other step, a timeout included) commits a `FALHOU` line in
+  `STATUS.log`. A run that waited in the queue checks out the current tip of `main`, so it sees a file committed
+  meanwhile.
+- `verifica.yml` runs at **12:00 UTC**. If today's file is missing, empty or degraded (wrong rows, sites or
+  members, or a model with no GHI: `scripts/verifica_dia.py`) it opens an issue labelled `coleta-falhou` (or
+  comments on the one already open) and fails, so GitHub also sends an email. Close the issue once the cause is
+  fixed. **A missed day can be saved only until 00:00 UTC of that same day** (about 12 h after the alert): the
+  collector fetches the forecast of the moment and names the file with the current UTC date, so a run the next day
+  makes the next day's file. Start it by hand (Actions > coleta > Run workflow); if a degraded file exists, delete
+  it first, or the collector skips.
 - No artifacts and no caches: the data go into git, which does not use the account's Actions storage. Each file
   is ~250 KB, about 90 MB a year.
-- Python 3.12 with `pandas==3.0.6` and `pyarrow==26.0.1` (`requirements.txt`), the versions that wrote the
-  cluster files, so every file has the same schema.
+- Python 3.12 with `pandas==3.1.1` and `pyarrow==26.0.1` (`requirements.txt`), the versions that wrote the
+  cluster files. The 07/12 file was written with pandas 3.0.6 (the first pin, a mistake); its Arrow schema is the
+  same, and the tests check that every file passes the same check.
 
 ### How to check
 
@@ -99,9 +114,13 @@ restarts cancel pending jobs.
 
 ## Open questions
 
-- **ICON-EPS looks biased:** about −2 kWh/m²/day (−40%) on daily GHI against ERA5 in the preliminary look, with a
-  10-90% band that holds the truth only 16-30% of the time. It looks like a variable or processing problem in how its
-  GHI comes through Open-Meteo rather than a bad model. It is still collected unchanged; check it before P3.
+- **What to score P3 against.** The first preliminary look reported ICON-EPS biased by −40% "against ERA5", but
+  its truth was the archive's default answer, which is the ECMWF IFS forecast; that claim is withdrawn
+  ([`analise/README.md`](analise/README.md), correction of 2026-12-07). Against real ERA5 (19-30/11 only) ICON-EPS
+  is too cloudy by 0.5-0.8 kWh/m²/day and the other models too sunny by up to 1.3, and the two references differ by
+  about 1 kWh/m²/day. ERA5 is a model too: P3 needs measured irradiance or generation as its truth.
+- **ICON-EPS** is still collected unchanged; whether its cloudiness is the model or how Open-Meteo passes its GHI
+  is not known.
 
 ## Licence and attribution
 

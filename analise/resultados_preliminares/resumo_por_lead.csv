@@ -1,22 +1,22 @@
 modelo,lead_dias,n,emissoes,MAE_media,MAE_controle,vies_media,cobertura_p10_p90,ganho_media_vs_controle_%
-ecmwf_aifs025_ensemble,1-3,100,17,0.701,0.955,-0.294,0.71,26.574
-ecmwf_aifs025_ensemble,4-7,116,16,0.887,1.274,-0.184,0.741,30.383
-ecmwf_aifs025_ensemble,8-10,66,12,1.108,1.341,0.371,0.818,17.356
-ecmwf_aifs025_ensemble,11-15,60,9,1.488,1.998,0.819,0.717,25.505
-ecmwf_ifs025_ensemble,1-3,100,17,0.803,0.814,-0.457,0.77,1.286
-ecmwf_ifs025_ensemble,4-7,116,16,0.944,1.027,-0.145,0.845,8.082
-ecmwf_ifs025_ensemble,8-10,66,12,1.235,1.564,0.49,0.864,21.04
-ecmwf_ifs025_ensemble,11-15,58,9,1.429,1.854,0.939,0.724,22.932
-gem_global_ensemble,1-3,100,17,1.4,1.47,-1.175,0.56,4.795
-gem_global_ensemble,4-7,116,16,1.347,1.609,-0.756,0.724,16.298
-gem_global_ensemble,8-10,66,12,1.278,2.073,0.038,0.909,38.333
-gem_global_ensemble,11-15,68,9,1.558,2.765,0.23,0.912,43.674
-icon_seamless_eps,1-3,100,17,2.005,2.193,-1.983,0.16,8.57
-icon_seamless_eps,4-7,90,16,1.883,2.015,-1.817,0.3,6.546
-ncep_gefs025,1-3,100,17,1.032,1.381,-0.297,0.77,25.231
-ncep_gefs025,4-7,116,16,0.973,1.552,0.032,0.94,37.327
-ncep_gefs025,8-10,46,12,1.346,2.292,0.521,0.913,41.285
-MULTI-MODELO (media das medias),1-3,100,17,0.967,,,,
-MULTI-MODELO (media das medias),4-7,116,16,1.026,,,,
-MULTI-MODELO (media das medias),8-10,66,12,1.17,,,,
-MULTI-MODELO (media das medias),11-15,68,9,1.472,,,,
+ecmwf_aifs025_ensemble,1-3,66,12,1.124,1.198,0.944,0.515,6.167
+ecmwf_aifs025_ensemble,4-7,60,9,1.504,1.557,1.279,0.5,3.408
+ecmwf_aifs025_ensemble,8-10,24,5,2.308,2.25,2.102,0.333,-2.581
+ecmwf_aifs025_ensemble,11-15,6,2,2.437,1.899,2.437,0.333,-28.327
+ecmwf_ifs025_ensemble,1-3,66,12,1.121,1.28,0.762,0.591,12.431
+ecmwf_ifs025_ensemble,4-7,60,9,1.552,1.432,1.196,0.533,-8.411
+ecmwf_ifs025_ensemble,8-10,24,5,2.43,2.753,2.361,0.292,11.717
+ecmwf_ifs025_ensemble,11-15,6,2,2.682,3.594,2.682,0.333,25.363
+gem_global_ensemble,1-3,66,12,1.061,1.382,0.082,0.652,23.241
+gem_global_ensemble,4-7,60,9,1.559,2.036,0.576,0.533,23.453
+gem_global_ensemble,8-10,24,5,2.528,2.999,2.044,0.5,15.709
+gem_global_ensemble,11-15,6,2,1.871,4.8,1.871,0.833,61.026
+icon_seamless_eps,1-3,66,12,1.21,1.42,-0.774,0.515,14.756
+icon_seamless_eps,4-7,48,9,1.237,1.489,-0.473,0.562,16.891
+ncep_gefs025,1-3,66,12,1.268,1.343,1.075,0.621,5.55
+ncep_gefs025,4-7,60,9,1.648,1.89,1.311,0.733,12.797
+ncep_gefs025,8-10,18,5,2.545,3.843,2.36,0.5,33.768
+MULTI-MODELO (media das medias),1-3,66,12,0.92,,,,
+MULTI-MODELO (media das medias),4-7,60,9,1.441,,,,
+MULTI-MODELO (media das medias),8-10,24,5,2.378,,,,
+MULTI-MODELO (media das medias),11-15,6,2,2.33,,,,
