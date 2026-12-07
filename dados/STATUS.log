@@ -16,3 +16,4 @@
 2026-12-03 02:31 UTC coleta_ensembles: ok ens_2026-12-03.parquet, 148992 linhas, membros {'ecmwf_aifs025_ensemble': 51, 'ecmwf_ifs025_ensemble': 51, 'gem_global_ensemble': 21, 'icon_seamless_eps': 40, 'ncep_gefs025': 31}
 2026-12-04 12:32 UTC coleta_ensembles: ok ens_2026-12-04.parquet, 148992 linhas, membros {'ecmwf_aifs025_ensemble': 51, 'ecmwf_ifs025_ensemble': 51, 'gem_global_ensemble': 21, 'icon_seamless_eps': 40, 'ncep_gefs025': 31}
 2026-12-04 12:35 UTC nota: coleta de 04/12 feita 10 h atrasada (12:32 em vez de 02:30): o admin reiniciou o slurmctld as 01:12 UTC e o job pendente 1147 sumiu. Retomada pelos jobs 1206 (coleta) e 1207 (05/12 02:30).
+2026-12-07 12:50 UTC coleta_ensembles: ok ens_2026-12-07.parquet, 148992 linhas, membros {'ecmwf_aifs025_ensemble': 51, 'ecmwf_ifs025_ensemble': 51, 'gem_global_ensemble': 21, 'icon_seamless_eps': 40, 'ncep_gefs025': 31}
