@@ -3,7 +3,7 @@
 [![coleta](https://github.com/JoaoCarlos134/prosumer-ensembles/actions/workflows/coleta.yml/badge.svg)](https://github.com/JoaoCarlos134/prosumer-ensembles/actions/workflows/coleta.yml)
 [![verifica](https://github.com/JoaoCarlos134/prosumer-ensembles/actions/workflows/verifica.yml/badge.svg)](https://github.com/JoaoCarlos134/prosumer-ensembles/actions/workflows/verifica.yml)
 
-**Status:** <!-- status -->last file `ens_2026-12-07.parquet`, 148,992 rows, collected 2026-12-07 12:50 UTC<!-- /status -->
+**Status:** <!-- status -->last file `ens_2026-12-08.parquet`, 148,992 rows, collected 2026-12-08 13:29 UTC<!-- /status -->
 (updated by each run; the full log is [`dados/STATUS.log`](dados/STATUS.log)).
 
 Every night at 02:30 UTC, this repository saves the hourly solar irradiance (GHI) and 2 m temperature forecasts of
